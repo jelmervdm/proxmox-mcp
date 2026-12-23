@@ -153,7 +153,7 @@ def register(mcp: FastMCP) -> None:
         features: Annotated[str, Field(description="Comma-separated feature flags (e.g., 'nesting=1,keyctl=1').")] = "",
         description: Annotated[str, Field(description="Container description or notes.")] = "",
         pool: Annotated[str, Field(description="Resource pool to assign container to.")] = "",
-        tags: Annotated[str, Field(description="Semicolon-separated tag strings.")] = "",
+        tags: Annotated[str, Field(description="Tags for the container.")] = "",
         mp0: Annotated[str, Field(description="Additional mount point spec (e.g., 'local-lvm:4,mp=/mnt/data').")] = "",
     ) -> str:
         """Create a new LXC container from an OS template.
@@ -183,7 +183,7 @@ def register(mcp: FastMCP) -> None:
             features: Comma-separated features (e.g. 'nesting=1,keyctl=1').
             description: Container description.
             pool: Resource pool.
-            tags: Semicolon-separated tags.
+            tags: Tags for the container.
             mp0: Mount point (e.g. 'local-lvm:4,mp=/mnt/data').
         """
         params: dict = {
@@ -235,7 +235,7 @@ def register(mcp: FastMCP) -> None:
         onboot: Annotated[bool | None, Field(description="Set start on host boot.")] = None,
         description: Annotated[str, Field(description="Updated description.")] = "",
         features: Annotated[str, Field(description="Comma-separated feature flags (e.g., 'nesting=1').")] = "",
-        tags: Annotated[str, Field(description="Semicolon-separated tags.")] = "",
+        tags: Annotated[str, Field(description="Tags for the container.")] = "",
         delete: Annotated[str, Field(description="Comma-separated keys to remove from config.")] = "",
         extra_config: Annotated[
             str,
@@ -260,7 +260,7 @@ def register(mcp: FastMCP) -> None:
             onboot: Start on boot.
             description: Description.
             features: Comma-separated features.
-            tags: Semicolon-separated tags.
+            tags: Tags for the container.
             delete: Comma-separated list of settings to delete.
             extra_config: JSON string or key=value pairs for extra LXC config (e.g. mount points, net1).
         """
@@ -443,7 +443,7 @@ def register(mcp: FastMCP) -> None:
         newid: Annotated[int, Field(description="Target Container ID for the clone.")],
         hostname: Annotated[str, Field(description="Hostname for cloned container.")] = "",
         target: Annotated[str, Field(description="Target node for clone (defaults to same node).")] = "",
-        full: Annotated[bool, Field(description="If True, full standalone copy; if False, linked clone.")] = True,
+        full: Annotated[bool, Field(description="If True, full standalone copy. If False, linked clone.")] = True,
         storage: Annotated[str, Field(description="Target storage pool for full clone.")] = "",
         description: Annotated[str, Field(description="Description for clone.")] = "",
         pool: Annotated[str, Field(description="Resource pool.")] = "",

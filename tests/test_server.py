@@ -129,6 +129,36 @@ class TestToolRoutingConfig:
             assert "call_routed_tool" in tools
             assert "proxmox_api_raw" in tools
 
+    def test_router_top_k_parsing(self):
+        from proxmox_mcp.server import _router_top_k
+        import os
+
+        with patch.dict(os.environ, {}, clear=True):
+            assert _router_top_k() == 10
+        with patch.dict(os.environ, {"ROUTER_TOP_K": "25"}):
+            assert _router_top_k() == 25
+        with patch.dict(os.environ, {"ROUTER_TOP_K": "0"}):
+            assert _router_top_k() == 1
+        with patch.dict(os.environ, {"ROUTER_TOP_K": "not-a-number"}):
+            assert _router_top_k() == 10
+
+    def test_router_missing_dependency_handled_gracefully(self):
+        import os
+        import proxmox_mcp.router as router_mod
+
+        old_router = router_mod._router
+        old_error = router_mod._router_error
+        try:
+            router_mod._router = None
+            router_mod._router_error = None
+            with patch.dict(os.environ, {"TOOL_ROUTING": "true"}):
+                with patch.object(router_mod, "ToolRouter", side_effect=ImportError("No module named 'fastembed'", name="fastembed")):
+                    assert router_mod.get_router() is None
+                    assert router_mod.get_router_error() == "fastembed is not installed"
+        finally:
+            router_mod._router = old_router
+            router_mod._router_error = old_error
+
 
 class TestRawApi:
     def test_proxmox_api_raw_disabled_by_env(self):
@@ -138,3 +168,20 @@ class TestRawApi:
         with patch.dict(os.environ, {"PROXMOX_DISABLE_RAW_API": "true"}):
             res = proxmox_api_raw("get", "/nodes")
             assert "disabled by PROXMOX_DISABLE_RAW_API" in res
+
+    def test_proxmox_api_raw_forwards_path_and_method_params(self, mock_proxmox_client):
+        from proxmox_mcp.server import proxmox_api_raw
+        import json
+
+        mock_proxmox_client.access.acl.put.return_value = {"ok": True}
+        res = proxmox_api_raw(
+            "put",
+            "/access/acl",
+            json.dumps({"path": "/vms/100", "roles": "PVEAuditor"}),
+        )
+        mock_proxmox_client.access.acl.put.assert_called_once_with(path="/vms/100", roles="PVEAuditor")
+        assert json.loads(res) == {"ok": True}
+
+        mock_proxmox_client.nodes.get.return_value = []
+        proxmox_api_raw("get", "/nodes", json.dumps({"method": "custom"}))
+        mock_proxmox_client.nodes.get.assert_called_once_with(method="custom")

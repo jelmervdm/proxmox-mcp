@@ -61,7 +61,7 @@ def register(mcp: FastMCP) -> None:
         compress: Annotated[str, Field(description="Compression algorithm: 'none', 'lzo', 'gzip', or 'zstd'.")] = "zstd",
         mailnotification: Annotated[str, Field(description="Mail notification trigger: 'always', 'failure', or 'never'.")] = "",
         mailto: Annotated[str, Field(description="Comma-separated notification recipient email addresses.")] = "",
-        maxfiles: Annotated[int, Field(description="Max backup files to keep (deprecated; use prune_backups).")] = 0,
+        maxfiles: Annotated[int, Field(description="Max backup files to keep (deprecated, use prune_backups).")] = 0,
         prune_backups: Annotated[str, Field(description="Retention rules (e.g., 'keep-daily=7,keep-weekly=4,keep-monthly=12').")] = "",
         notes_template: Annotated[str, Field(description="Template for backup file notes.")] = "",
         enabled: Annotated[bool, Field(description="If True, enable the backup schedule upon creation.")] = True,

@@ -1,6 +1,12 @@
 """Tests for QEMU VM and LXC container tools."""
 
+from unittest.mock import patch
+
+import pytest
+from mcp.server.fastmcp import FastMCP
+
 from proxmox_mcp.client import api_request
+from proxmox_mcp.tools import qemu
 
 
 class TestQemuTools:
@@ -91,14 +97,13 @@ class TestLxcTools:
 
 
 class TestVmAgentExec:
-    def test_vm_agent_exec_command_splitting_and_list(self, mock_proxmox_client):
-        from mcp.server.fastmcp import FastMCP
-        from proxmox_mcp.tools import qemu
-
+    def _tool(self):
         server = FastMCP("test")
         qemu.register(server)
-        tool = server._tool_manager._tools["vm_agent_exec"]
+        return server._tool_manager._tools["vm_agent_exec"]
 
+    def test_vm_agent_exec_command_splitting_and_list(self, mock_proxmox_client):
+        tool = self._tool()
         mock_proxmox_client.nodes.pve1.qemu.__getattr__("100").agent.exec.post.return_value = {"pid": 1234}
 
         # Test string command splitting
@@ -109,3 +114,61 @@ class TestVmAgentExec:
         # Test list command pass-through
         tool.fn(node="pve1", vmid=100, command=["echo", "test"])
         mock_proxmox_client.nodes.pve1.qemu.__getattr__("100").agent.exec.post.assert_called_with(command=["echo", "test"])
+
+    def test_list_command_is_passed_through_without_mutation(self):
+        tool = self._tool()
+        command = ["C:\\Program Files\\App\\app.exe", "--flag"]
+        original = list(command)
+
+        with patch.object(qemu, "api_request", return_value={}) as request:
+            tool.fn(node="pve1", vmid=100, command=command)
+
+        request.assert_called_once_with(
+            "post",
+            "/nodes/pve1/qemu/100/agent/exec",
+            command=["C:\\Program Files\\App\\app.exe", "--flag"],
+        )
+        assert command == original
+
+    def test_quoted_shell_pipeline_is_split(self):
+        tool = self._tool()
+        with patch.object(qemu, "api_request", return_value={}) as request:
+            tool.fn(node="pve1", vmid=100, command='/bin/sh -c "ls -la | wc -l"')
+
+        request.assert_called_once_with(
+            "post",
+            "/nodes/pve1/qemu/100/agent/exec",
+            command=["/bin/sh", "-c", "ls -la | wc -l"],
+        )
+
+    def test_quoted_windows_path_in_string_form_is_split(self):
+        tool = self._tool()
+        with patch.object(qemu, "api_request", return_value={}) as request:
+            tool.fn(node="pve1", vmid=100, command=r'"C:\Program Files\App\app.exe" --flag')
+
+        request.assert_called_once_with(
+            "post",
+            "/nodes/pve1/qemu/100/agent/exec",
+            command=["C:\\Program Files\\App\\app.exe", "--flag"],
+        )
+
+    def test_input_data_is_forwarded(self):
+        tool = self._tool()
+        with patch.object(qemu, "api_request", return_value={}) as request:
+            tool.fn(node="pve1", vmid=100, command=["echo", "hello"], input_data="hello")
+
+        request.assert_called_once_with(
+            "post",
+            "/nodes/pve1/qemu/100/agent/exec",
+            command=["echo", "hello"],
+            **{"input-data": "hello"},
+        )
+
+    @pytest.mark.parametrize("command", ["", []])
+    def test_empty_command_raises(self, command):
+        tool = self._tool()
+        with patch.object(qemu, "api_request", return_value={}) as request:
+            with pytest.raises(ValueError, match="command must not be empty"):
+                tool.fn(node="pve1", vmid=100, command=command)
+
+        request.assert_not_called()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from typing import Annotated, Any
 
 from pydantic import Field
@@ -66,7 +67,7 @@ def proxmox_api_raw(
     """
     import json as _json
 
-    if os.environ.get("PROXMOX_DISABLE_RAW_API", "").lower() in ("1", "true", "yes"):
+    if _env_flag("PROXMOX_DISABLE_RAW_API"):
         return "Raw Proxmox API access is disabled by PROXMOX_DISABLE_RAW_API."
 
     parsed: dict = {}
@@ -100,7 +101,21 @@ _DEFAULT_CORE_VISIBLE = {
     "update_replication_job",
 }
 _active_tools: dict[str, Any] = {}  # name → Tool object
+_active_tools_lock = threading.Lock()
 _router_indexed = False
+
+
+def _env_flag(name: str, default: str = "") -> bool:
+    return os.environ.get(name, default).lower() in ("true", "1", "yes")
+
+
+def _router_top_k() -> int:
+    raw_value = os.environ.get("ROUTER_TOP_K", "10")
+    try:
+        return max(1, int(raw_value))
+    except ValueError:
+        logger.warning("Invalid ROUTER_TOP_K=%r; using 10", raw_value)
+        return 10
 
 
 def _get_always_visible_tools() -> set[str]:
@@ -113,7 +128,7 @@ def _get_always_visible_tools() -> set[str]:
 
 
 def _is_routed_mode() -> bool:
-    return os.environ.get("TOOL_ROUTING", "").lower() in ("true", "1", "yes")
+    return _env_flag("TOOL_ROUTING")
 
 
 def _all_tools() -> list[Any]:
@@ -128,7 +143,11 @@ def _ensure_router_indexed() -> None:
     if _router_indexed:
         return
 
-    from proxmox_mcp.router import get_router
+    try:
+        from proxmox_mcp.router import get_router
+    except ImportError as exc:
+        logger.warning("Tool routing unavailable: %s", exc)
+        return
 
     router = get_router()
     if router is None:
@@ -180,26 +199,34 @@ def route_tools(query: str) -> str:
 
     _ensure_router_indexed()
 
-    from proxmox_mcp.router import get_router
+    try:
+        from proxmox_mcp.router import get_router, get_router_error
+    except ImportError as exc:
+        return f"Router failed to initialise. Install proxmox-mcp-server[router] to use TOOL_ROUTING. ({exc})"
 
     router = get_router()
     if router is None:
+        detail = get_router_error()
+        if detail:
+            return f"Router failed to initialise. Install proxmox-mcp-server[router] to use TOOL_ROUTING. ({detail})"
         return "Router failed to initialise."
 
-    results = router.search(query)
+    results = router.search(query, top_k=_router_top_k())
 
     # Build name → tool mapping for the activated set
     tm = mcp._tool_manager  # type: ignore[attr-defined]
-    _active_tools = {
+    active_tools = {
         name: tm._tools[name]  # type: ignore[attr-defined]
         for name in results
         if name in tm._tools  # type: ignore[attr-defined]
     }
+    with _active_tools_lock:
+        _active_tools = active_tools
 
-    logger.info("route_tools(%r) → %d tools activated", query, len(_active_tools))
+    logger.info("route_tools(%r) → %d tools activated", query, len(active_tools))
 
-    lines = [f"Found {len(_active_tools)} tools. Use call_routed_tool(name, arguments) to invoke one:\n"]
-    for tool in _active_tools.values():
+    lines = [f"Found {len(active_tools)} tools. Use call_routed_tool(name, arguments) to invoke one:\n"]
+    for tool in active_tools.values():
         lines.append(f"  {_tool_summary(tool)}")
     return "\n".join(lines)
 
@@ -220,7 +247,10 @@ async def call_routed_tool(name: str, arguments: str = "{}", ctx: Context = None
     if name in visible:
         return f"Cannot call '{name}' through this tool. Call it directly."
 
-    if name not in _active_tools:
+    with _active_tools_lock:
+        is_active = name in _active_tools
+
+    if not is_active:
         return f"Tool '{name}' is not active. Call route_tools first to find available tools."
 
     try:
@@ -255,6 +285,15 @@ def main() -> None:
     """Run the MCP server (stdio transport)."""
     logging.basicConfig(level=logging.INFO)
     _install_routing_hooks()
+    logger.info(
+        "Starting Proxmox MCP server host=%s auth=%s routing=%s read_only=%s raw_api=%s tools=%d",
+        os.environ.get("PROXMOX_HOST", "<unset>"),
+        "token" if os.environ.get("PROXMOX_TOKEN_NAME") and os.environ.get("PROXMOX_TOKEN_VALUE") else "password" if os.environ.get("PROXMOX_PASSWORD") else "unset",
+        _is_routed_mode(),
+        _env_flag("PROXMOX_READ_ONLY"),
+        "disabled" if _env_flag("PROXMOX_DISABLE_RAW_API") else "enabled",
+        len(mcp._tool_manager._tools),  # type: ignore[attr-defined]
+    )
     mcp.run(transport="stdio")
 
 

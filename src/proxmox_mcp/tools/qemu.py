@@ -130,7 +130,7 @@ def register(mcp: FastMCP) -> None:
         scsi0: Annotated[str, Field(description="First SCSI disk allocation spec (e.g., 'local-lvm:32' for 32GB).")] = "",
         ide2: Annotated[str, Field(description="IDE device spec, often CD-ROM (e.g., 'local:iso/ubuntu.iso,media=cdrom').")] = "",
         net0: Annotated[str, Field(description="Network device spec (e.g., 'virtio,bridge=vmbr0').")] = "",
-        boot: Annotated[str, Field(description="Boot order specification (e.g., 'order=scsi0;ide2').")] = "",
+        boot: Annotated[str, Field(description="Boot order specification (e.g., scsi0 then ide2).")] = "",
         bios: Annotated[str, Field(description="BIOS type ('seabios' or 'ovmf' for UEFI).")] = "seabios",
         machine: Annotated[str, Field(description="QEMU machine model (e.g., 'q35', 'i440fx').")] = "",
         cdrom: Annotated[str, Field(description="CD-ROM ISO file path.")] = "",
@@ -139,7 +139,7 @@ def register(mcp: FastMCP) -> None:
         onboot: Annotated[bool, Field(description="If True, start VM on host system boot.")] = False,
         description: Annotated[str, Field(description="VM description or notes.")] = "",
         pool: Annotated[str, Field(description="Resource pool to assign VM to.")] = "",
-        tags: Annotated[str, Field(description="Semicolon-separated tag strings.")] = "",
+        tags: Annotated[str, Field(description="Tags for the VM.")] = "",
     ) -> str:
         """Create a new QEMU virtual machine instance.
 
@@ -168,7 +168,7 @@ def register(mcp: FastMCP) -> None:
             onboot: Start on host boot.
             description: VM description.
             pool: Resource pool to add the VM to.
-            tags: Semicolon-separated tags.
+            tags: Tags for the VM.
         """
         params: dict = {
             "vmid": vmid,
@@ -215,7 +215,7 @@ def register(mcp: FastMCP) -> None:
         onboot: Annotated[bool | None, Field(description="Set start on host boot.")] = None,
         agent: Annotated[str, Field(description="Guest agent config.")] = "",
         boot: Annotated[str, Field(description="Boot order spec.")] = "",
-        tags: Annotated[str, Field(description="Semicolon-separated tags.")] = "",
+        tags: Annotated[str, Field(description="Tags for the VM.")] = "",
         hotplug: Annotated[str, Field(description="Hotplug features ('disk,network,usb,memory,cpu').")] = "",
         delete: Annotated[str, Field(description="Comma-separated settings to delete.")] = "",
         extra_config: Annotated[
@@ -240,7 +240,7 @@ def register(mcp: FastMCP) -> None:
             onboot: Start on boot.
             agent: Guest agent config.
             boot: Boot order.
-            tags: Semicolon-separated tags.
+            tags: Tags for the VM.
             hotplug: Hotplug features (disk, network, usb, memory, cpu).
             delete: Comma-separated list of settings to delete.
             extra_config: JSON string or key=value pairs for extra QEMU options (e.g. disk configs/throttles, net1).
@@ -401,7 +401,7 @@ def register(mcp: FastMCP) -> None:
     def suspend_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
-        todisk: Annotated[bool, Field(description="If True, hibernate RAM to disk; if False, pause execution in RAM.")] = False,
+        todisk: Annotated[bool, Field(description="If True, hibernate RAM to disk. If False, pause execution in RAM.")] = False,
     ) -> str:
         """Pause VM execution in RAM or save state to disk (hibernate).
 
@@ -457,7 +457,7 @@ def register(mcp: FastMCP) -> None:
         newid: Annotated[int, Field(description="Target VM ID for the clone.")],
         name: Annotated[str, Field(description="Name for the cloned VM.")] = "",
         target: Annotated[str, Field(description="Target node for clone (defaults to same node).")] = "",
-        full: Annotated[bool, Field(description="If True, full standalone copy; if False, linked clone.")] = True,
+        full: Annotated[bool, Field(description="If True, full standalone copy. If False, linked clone.")] = True,
         storage: Annotated[str, Field(description="Target storage pool for full clone.")] = "",
         description: Annotated[str, Field(description="Description for clone.")] = "",
         pool: Annotated[str, Field(description="Resource pool.")] = "",

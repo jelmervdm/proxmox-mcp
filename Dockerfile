@@ -7,6 +7,7 @@ COPY src/ src/
 COPY entrypoint.sh .
 
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends build-essential && \
     pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir '.[router]' mcp-contextforge-gateway --ignore-requires-python && \

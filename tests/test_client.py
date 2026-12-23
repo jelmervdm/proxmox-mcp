@@ -127,11 +127,22 @@ class TestApiRequest:
         api_request("post", "/nodes/pve1/qemu", vmid=100, name="test")
         mock_proxmox_client.nodes.pve1.qemu.post.assert_called_once_with(vmid=100, name="test")
 
+    def test_rejects_unsupported_method(self):
+        with pytest.raises(ValueError, match="Unsupported Proxmox API method"):
+            api_request("patch", "/nodes")
+
+    def test_read_only_mode_blocks_writes(self, mock_proxmox_client):
+        mock_proxmox_client.nodes.get.return_value = [{"node": "pve1"}]
+        with patch.dict("os.environ", {"PROXMOX_READ_ONLY": "true"}):
+            assert api_request("get", "/nodes") == [{"node": "pve1"}]
+            for method in ("post", "put", "delete"):
+                with pytest.raises(RuntimeError, match="read-only mode"):
+                    api_request(method, "/nodes/pve1/qemu")
+
     def test_deep_path(self, mock_proxmox_client):
         mock_proxmox_client.nodes.pve1.qemu.__getattr__("100").status.current.get.return_value = {"status": "running"}
         # MagicMock chains automatically
-        result = api_request("get", "/nodes/pve1/qemu/100/status/current")
-        assert result is not None
+        assert api_request("get", "/nodes/pve1/qemu/100/status/current") is not None
 
     def test_params_may_include_path_key(self, mock_proxmox_client):
         """An API parameter named ``path`` must not collide with the path argument."""

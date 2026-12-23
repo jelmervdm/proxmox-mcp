@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.13] - 2026-12-22
+
+### Added
+- **Multi-Arch Container Images**: Built and published `linux/amd64` and `linux/arm64` Docker images via native GitHub Actions runners (`ubuntu-latest` and `ubuntu-24.04-arm`).
+- **Read-Only Mode & Method Allowlist**: Added `PROXMOX_READ_ONLY=true` to block all non-`GET` Proxmox API requests at the client layer, and restricted `api_request()` to `get`/`post`/`put`/`delete` methods.
+- **Router Configuration & Startup Logging**: Added configurable `ROUTER_TOP_K` (default `10`), thread-safe active tool tracking, and startup configuration summary logging in `server.py`.
+- **Docker & Security Hygiene**: Added `.dockerignore`, CodeQL (`codeql.yml`), OSV-Scanner (`osv-scanner-scheduled.yml`), and `dev` optional dependencies in `pyproject.toml`.
+
+### Fixed
+- **Semantic Router Hardening**: L2-normalized tool and query embeddings for true cosine similarity, deferred `numpy` import inside `ToolRouter`, and added graceful `ImportError` handling (`get_router_error()`).
+- **Container Runtime Security Updates**: Added `apt-get upgrade -y` to `Dockerfile` to pick up Debian OS security patches on image rebuilds.
+- **Tool Description Compatibility**: Removed remaining semicolons from tool descriptions and field metadata in `qemu.py`, `lxc.py`, `backup.py`, and `storage.py`.
+- **CI Workflow Hardening**: Fixed `dependabot-auto-merge.yml` to check pull request author and wait for required checks, hardened `lint.yml`/`test.yml`/`security.yml` permissions and timeouts, and aligned `requirements.txt` with `pyproject.toml`.
+
 ## [1.0.12] - 2026-11-07
 
 ### Fixed

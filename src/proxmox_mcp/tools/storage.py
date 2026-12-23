@@ -75,7 +75,7 @@ def register(mcp: FastMCP) -> None:
         nodes: Annotated[str, Field(description="Comma-separated node list to restrict storage access.")] = "",
         shared: Annotated[bool, Field(description="If True, mark storage as accessible across nodes.")] = False,
         disable: Annotated[bool, Field(description="If True, create storage pool in disabled state.")] = False,
-        maxfiles: Annotated[int, Field(description="Max backup files to keep (deprecated; use prune_backups).")] = 0,
+        maxfiles: Annotated[int, Field(description="Max backup files to keep (deprecated, use prune_backups).")] = 0,
         prune_backups: Annotated[str, Field(description="Backup retention spec (e.g., 'keep-daily=7,keep-weekly=4').")] = "",
     ) -> str:
         """Create a new storage pool configuration at datacenter level.

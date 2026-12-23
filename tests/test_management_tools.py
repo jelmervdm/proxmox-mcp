@@ -1,8 +1,11 @@
 """Tests for cluster, access, storage, and other management tools."""
 
 import json
+from unittest.mock import patch
 
+from mcp.server.fastmcp import FastMCP
 from proxmox_mcp.client import api_request, format_response
+from proxmox_mcp.tools import access, cluster, storage
 
 
 class TestClusterTools:
@@ -57,16 +60,11 @@ class TestClusterTools:
         assert result["fail_count"] == 0
 
     def test_get_cluster_tasks_client_side_limit(self, mock_proxmox_client):
-        from mcp.server.fastmcp import FastMCP
-        from proxmox_mcp.tools import cluster
-
         server = FastMCP("test")
         cluster.register(server)
         tool = server._tool_manager._tools["get_cluster_tasks"]
 
-        mock_proxmox_client.cluster.tasks.get.return_value = [
-            {"upid": "1"}, {"upid": "2"}, {"upid": "3"}
-        ]
+        mock_proxmox_client.cluster.tasks.get.return_value = [{"upid": "1"}, {"upid": "2"}, {"upid": "3"}]
         res = tool.fn(limit=2)
         mock_proxmox_client.cluster.tasks.get.assert_called_once_with()
         assert len(json.loads(res)) == 2
@@ -95,6 +93,42 @@ class TestAccessTools:
         ]
         result = api_request("get", "/access/roles")
         assert len(result) == 2
+
+    def test_update_acl_forwards_path_param(self):
+        """update_acl's ``path`` argument must reach api_request as a keyword param."""
+        server = FastMCP("test")
+        access.register(server)
+        tool = server._tool_manager._tools["update_acl"]
+
+        with patch.object(access, "api_request", return_value={}) as request:
+            tool.fn(
+                path="/vms/100",
+                roles="PVEAuditor",
+                users="",
+                groups="",
+                tokens="user@pve!tok",
+                propagate=True,
+                delete=False,
+            )
+
+        request.assert_called_once_with(
+            "put",
+            "/access/acl",
+            path="/vms/100",
+            roles="PVEAuditor",
+            tokens="user@pve!tok",
+        )
+
+    def test_get_permissions_forwards_path_param(self):
+        """get_permissions must forward ``path`` when it is non-empty."""
+        server = FastMCP("test")
+        access.register(server)
+        tool = server._tool_manager._tools["get_permissions"]
+
+        with patch.object(access, "api_request", return_value={}) as request:
+            tool.fn(path="/")
+
+        request.assert_called_once_with("get", "/access/permissions", path="/")
 
 
 class TestStorageTools:
@@ -140,6 +174,23 @@ class TestStorageTools:
         mock_proxmox_client.nodes.pve1.disks.directory.__getattr__("data").delete.return_value = "UPID:pve1:..."
         result = api_request("delete", "/nodes/pve1/disks/directory/data")
         assert result is not None
+
+    def test_create_storage_forwards_path_param(self):
+        """create_storage must forward ``path`` without colliding with api_request."""
+        server = FastMCP("test")
+        storage.register(server)
+        tool = server._tool_manager._tools["create_storage"]
+
+        with patch.object(storage, "api_request", return_value={}) as request:
+            tool.fn(storage="backup-dir", type="dir", path="/mnt/backups")
+
+        request.assert_called_once_with(
+            "post",
+            "/storage",
+            storage="backup-dir",
+            type="dir",
+            path="/mnt/backups",
+        )
 
 
 class TestFirewallTools:

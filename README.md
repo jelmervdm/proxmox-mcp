@@ -555,7 +555,10 @@ To bypass this limit, set the environment variable **`TOOL_ROUTING=true`** (or `
 | Password | `PROXMOX_PASSWORD` | — |
 | SSL verification | `PROXMOX_VERIFY_SSL` | `false` |
 | Request timeout (seconds) | `PROXMOX_TIMEOUT` | `30` |
+| Read-only mode (block writes) | `PROXMOX_READ_ONLY` | `false` |
+| Disable `proxmox_api_raw` tool | `PROXMOX_DISABLE_RAW_API` | `false` |
 | Tool routing | `TOOL_ROUTING` | `false` |
+| Max routed tools returned | `ROUTER_TOP_K` | `10` |
 | Always visible tools | `ALWAYS_VISIBLE_TOOLS` | 19 core tools |
 | Enable ContextForge Gateway | `ENABLE_CONTEXTFORGE_GATEWAY` | `false` |
 
