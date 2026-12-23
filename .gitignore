@@ -49,3 +49,6 @@ htmlcov/
 
 # macOS
 .DS_Store
+
+# Lockfiles
+uv.lock
