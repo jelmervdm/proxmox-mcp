@@ -2,7 +2,9 @@
 
 [![Docker Image](https://img.shields.io/badge/docker-ghcr.io-blue.svg)](https://github.com/jelmervdm/proxmox-mcp)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![TDQS Score](https://img.shields.io/badge/TDQS-5.00%2F5.00%20(Tier%20A%2B)-success.svg)](https://github.com/glama-ai/tool-definition-quality-score)
+[![TDQS Score](https://img.shields.io/badge/TDQS-4.99%2F5.00%20(Tier%20A%2B)-success.svg)](https://github.com/glama-ai/tool-definition-quality-score)
+[![TQI Score](https://img.shields.io/badge/TQI-90%2F100%20(Grade%20A)-success.svg)](https://github.com/jelmervdm/proxmox-mcp/actions/workflows/mcp-quality.yml)
+[![MCP Quality & Conformance](https://github.com/jelmervdm/proxmox-mcp/actions/workflows/mcp-quality.yml/badge.svg)](https://github.com/jelmervdm/proxmox-mcp/actions/workflows/mcp-quality.yml)
 
 > **Note**: This is a fork of the original [`proxmox-mcp`](https://github.com/GethosTheWalrus/proxmox-mcp) created by [Mike Toscano](https://github.com/GethosTheWalrus), modified to add native IBM ContextForge Gateway support and automated container deployments.
 
@@ -10,25 +12,32 @@
 
 This is a Model Context Protocol (MCP) server that provides tools for interacting with Proxmox VE infrastructure. It enables AI assistants and other MCP clients to manage virtual machines, containers, storage, networking, firewall rules, high availability, and more through a standardized interface. The server supports both API token and password-based authentication against local and remote Proxmox instances.
 
-### 🏆 Tool Definition Quality Score (TDQS)
+### 🏆 Quality, Conformance & Benchmarking
 
-This server is audited against the **[Tool Definition Quality Score (TDQS)](https://github.com/glama-ai/tool-definition-quality-score)** framework to guarantee optimal function calling, type safety, and runtime safety for LLMs:
-- **Score:** `5.00 / 5.00` (**Tier A+**)
-- **Behavioral Annotations (`ToolAnnotations`):** 100% of tools specify `readOnlyHint`, `destructiveHint`, and `idempotentHint` metadata.
-- **Parameter Descriptions:** 100% of tool parameters use explicit Pydantic `Annotated[T, Field(description=...)]` metadata.
-- **Operational Guidelines:** Standardized docstrings detailing explicit "Use when..." context across all 297 tools.
-- **Dynamic Hardware Configuration:** Integrated `extra_config` parsing in `update_vm_config` and `update_container_config` to enable setting virtual disks, throttles, secondary network devices, and custom parameters.
+Every push and pull request runs automated MCP quality, schema, wire-protocol, and routing checks via [`.github/workflows/mcp-quality.yml`](.github/workflows/mcp-quality.yml):
+
+| Check | Tool / Suite | Result / Gate |
+| :--- | :--- | :--- |
+| **TDQS Baseline** | [`scripts/check_tdqs.py`](scripts/check_tdqs.py) | `4.99 / 5.00` (**Tier A+**, 297 tools, 100% annotations & param descriptions) |
+| **Tool Quality Index (TQI)** | `mcp-benchmark` (CI gate `≥ 85`) | **`90 / 100` (Grade A)** · Strictness `83%` · Density `97%` · Efficiency `89%` · `61,039` tok unrouted (`206` avg/tool; use `TOOL_ROUTING=1` for compact context) |
+| **Wire Conformance & Schema Hygiene** | [`tests/test_mcp_quality.py`](tests/test_mcp_quality.py) | Real `mcp` 2.x JSON-RPC `initialize` / `tools/list` / `tools/call` round-trips, zero leaked internal params, 100% param descriptions, token budget ceiling |
+| **Semantic Router Eval** | [`tests/test_router_eval.py`](tests/test_router_eval.py) | FastEmbed golden query suite across all 11 domains (**Recall@10 ≥ 85%**) |
+
+<details>
+<summary>TDQS Baseline Scorecard (297 tools)</summary>
 
 ```text
 ---------------- SCORECARD METRICS ----------------
 Tools Evaluated              : 297
 Behavioral Annotations      : 297 / 297 (100.0%)
 100% Parameter Descriptions : 297 / 297 (100.0%)
-Usage Guidelines (Docstrings): 297 / 297 (100.0%)
-Overall TDQS Score           : 5.00 / 5.00
+Usage Guidelines (Docstrings): 296 / 297 (99.7%)
+Overall TDQS Score           : 4.99 / 5.00
 TDQS Quality Tier            : Tier A+
 ========================================================
 ```
+
+</details>
 
 ## Distributions
 
