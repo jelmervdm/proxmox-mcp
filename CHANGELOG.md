@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.14] - 2026-12-22
+
+### Fixed
+- **Dependency Security & OSV-Scanner Compliance**: Removed stale `uv.lock` (added to `.gitignore`) and raised minimum version floors across `pyproject.toml`, `requirements.txt`, and `requirements-dev.txt` (`certifi>=2026.10.18`, `idna>=3.15`, `mcp[cli]>=1.30.0,<2.0.0`, `urllib3>=2.8.0`, `black>=26.10.1`, `filelock>=4.3.0`, `virtualenv>=21.14.10`) to resolve all OSV-Scanner vulnerability findings.
+
 ## [1.0.13] - 2026-12-22
 
 ### Added
