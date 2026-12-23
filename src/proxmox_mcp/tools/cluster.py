@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register cluster management tools."""
 
     # ── Cluster Info ──────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_version() -> str:
         """Get Proxmox VE API release version, repository channel, and build info.
 
@@ -24,7 +24,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/version"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_status() -> str:
         """Get cluster health, quorum status, voting membership, and node online states.
 
@@ -33,7 +33,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/status"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_resources(
         type: Annotated[
             str,
@@ -52,7 +52,7 @@ def register(mcp: FastMCP) -> None:
             params["type"] = type
         return format_response(api_request("get", "/cluster/resources", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_tasks(
         limit: Annotated[int, Field(description="Max task records to return.")] = 50,
     ) -> str:
@@ -69,7 +69,7 @@ def register(mcp: FastMCP) -> None:
             tasks = tasks[:limit]
         return format_response(tasks)
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_log(
         max_entries: Annotated[int, Field(description="Max log entries to return.")] = 50,
     ) -> str:
@@ -82,7 +82,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/log", max=max_entries))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_next_vmid(
         vmid: Annotated[int, Field(description="Optional specific VMID to test availability for (0 = auto-assign next ID).")] = 0,
     ) -> str:
@@ -98,7 +98,7 @@ def register(mcp: FastMCP) -> None:
             params["vmid"] = vmid
         return format_response(api_request("get", "/cluster/nextid", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_options() -> str:
         """Get datacenter options (keyboard layout, HTML5 console preferences, HTTP proxy, notification defaults).
 
@@ -107,7 +107,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/options"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_cluster_options(
         keyboard: Annotated[str, Field(description="Default keyboard layout (e.g., 'en-us', 'de').")] = "",
         language: Annotated[str, Field(description="Default UI language code.")] = "",
@@ -150,7 +150,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Cluster Config ────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_config() -> str:
         """Get corosync cluster membership and network ring configuration.
 
@@ -158,7 +158,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/config"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_config_nodes() -> str:
         """List member nodes configured in corosync cluster config.
 
@@ -166,7 +166,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/config/nodes"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_join_info() -> str:
         """Get encoded cluster join parameters and SSL fingerprints.
 
@@ -175,7 +175,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/config/join"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def join_cluster(
         hostname: Annotated[str, Field(description="Hostname or IP of existing cluster node.")],
         fingerprint: Annotated[str, Field(description="SSL certificate fingerprint of the target cluster node.")],
@@ -201,7 +201,7 @@ def register(mcp: FastMCP) -> None:
             params["force"] = 1
         return format_response(api_request("post", "/cluster/config/join", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_totem() -> str:
         """Get corosync totem protocol options (crypto cipher, hash algorithm, retransmit limits).
 
@@ -211,7 +211,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Replication ───────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_replication_jobs() -> str:
         """List storage replication jobs configured across cluster nodes.
 
@@ -220,7 +220,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/replication"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_replication_job(
         id: Annotated[str, Field(description="Replication job ID formatted as 'GUEST-JOBNUM' (e.g., '100-0').")],
     ) -> str:
@@ -233,7 +233,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/replication/{id}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_replication_job(
         id: Annotated[str, Field(description="Job ID formatted as 'GUEST-JOBNUM' (e.g., '100-0').")],
         target: Annotated[str, Field(description="Target PVE host node name for replication.")],
@@ -268,7 +268,7 @@ def register(mcp: FastMCP) -> None:
             params["disable"] = 1
         return format_response(api_request("post", "/cluster/replication", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_replication_job(
         id: Annotated[str, Field(description="Replication job ID to delete.")],
         force: Annotated[bool, Field(description="If True, force removal without target cleanup.")] = False,
@@ -290,7 +290,7 @@ def register(mcp: FastMCP) -> None:
             params["keep"] = 1
         return format_response(api_request("delete", f"/cluster/replication/{id}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_replication_job(
         id: Annotated[str, Field(description="Replication job ID formatted as 'GUEST-JOBNUM' (e.g., '100-0').")],
         schedule: Annotated[str, Field(description="Systemd calendar format schedule (e.g., '*/15', 'daily', '22:00').")] = "",
@@ -324,7 +324,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", f"/cluster/replication/{id}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_replication_log(
         id: Annotated[str, Field(description="Replication job ID formatted as 'GUEST-JOBNUM' (e.g., '100-0').")],
         start: Annotated[int, Field(description="Line number to start reading logs from.")] = 0,
@@ -346,7 +346,7 @@ def register(mcp: FastMCP) -> None:
             params["limit"] = limit
         return format_response(api_request("get", f"/cluster/replication/{id}/log", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_replication_status(
         id: Annotated[str, Field(description="Replication job ID formatted as 'GUEST-JOBNUM' (e.g., '100-0').")],
     ) -> str:
@@ -361,7 +361,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Metrics ───────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_metric_servers() -> str:
         """List metric exporter backends (InfluxDB, Graphite) configured in cluster.
 
@@ -369,7 +369,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/metrics/server"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_metric_server(
         id: Annotated[str, Field(description="Metric server ID.")],
     ) -> str:
@@ -384,7 +384,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Notifications ─────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_notification_endpoints() -> str:
         """List configured notification endpoints (Sendmail, Gotify, SMTP, Webhook).
 
@@ -392,7 +392,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/notifications/endpoints"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_notification_targets() -> str:
         """List notification target destinations.
 
@@ -401,7 +401,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/notifications/targets"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_notification_matchers() -> str:
         """List notification matchers (routing rules based on severity, domain, or event type).
 
@@ -409,7 +409,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/notifications/matchers"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def test_notification_target(
         name: Annotated[str, Field(description="Notification target name.")],
     ) -> str:
@@ -424,7 +424,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Bulk Actions ──────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def bulk_start_guests(
         vms: Annotated[str, Field(description="Comma-separated VMIDs to start (empty string starts all cluster guests).")] = "",
     ) -> str:
@@ -440,7 +440,7 @@ def register(mcp: FastMCP) -> None:
             params["vms"] = vms
         return format_response(api_request("post", "/cluster/bulk-action/guest/start", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def bulk_shutdown_guests(
         vms: Annotated[str, Field(description="Comma-separated VMIDs to shut down (empty string shuts down all guests).")] = "",
     ) -> str:
@@ -456,7 +456,7 @@ def register(mcp: FastMCP) -> None:
             params["vms"] = vms
         return format_response(api_request("post", "/cluster/bulk-action/guest/shutdown", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def bulk_migrate_guests(
         target: Annotated[str, Field(description="Target PVE host node name.")],
         vms: Annotated[str, Field(description="Comma-separated VMIDs to migrate.")],
@@ -476,7 +476,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Ceph (Cluster Level) ──────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ceph_status_cluster() -> str:
         """Get overall Ceph storage health, monitor status, OSD counts, and Placement Group (PG) states.
 
@@ -484,7 +484,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/ceph/status"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ceph_metadata() -> str:
         """Get Ceph service metadata and daemon versions across all nodes.
 
@@ -492,7 +492,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/ceph/metadata"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ceph_flags() -> str:
         """Get Ceph global cluster flags (noout, noscrub, nobackfill, norebalance).
 
@@ -501,7 +501,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/ceph/flags"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def set_ceph_flags(
         flag: Annotated[str, Field(description="Flag identifier ('noout', 'noscrub', 'nobackfill', 'norebalance', 'nodown', 'noup').")],
         value: Annotated[bool, Field(description="True to set flag, False to clear flag.")],
@@ -518,7 +518,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Ceph (Node Level) ─────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ceph_status_node(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -531,7 +531,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/status"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ceph_osds(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -544,7 +544,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/osd"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_ceph_osd(
         node: Annotated[str, Field(description="Target PVE host node name.")],
         dev: Annotated[str, Field(description="Primary block device for OSD (e.g., '/dev/sdb').")],
@@ -572,7 +572,7 @@ def register(mcp: FastMCP) -> None:
             params["encrypted"] = 1
         return format_response(api_request("post", f"/nodes/{node}/ceph/osd", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ceph_pools(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -585,7 +585,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/pool"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_ceph_pool(
         node: Annotated[str, Field(description="PVE host node name.")],
         name: Annotated[str, Field(description="Ceph pool name.")],
@@ -618,7 +618,7 @@ def register(mcp: FastMCP) -> None:
             )
         )
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ceph_monitors(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -631,7 +631,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/mon"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ceph_managers(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -644,7 +644,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/mgr"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ceph_mds(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -657,7 +657,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/mds"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ceph_fs(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -670,7 +670,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/fs"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ceph_config(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -683,7 +683,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/ceph/cfg/raw"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ceph_crush_rules(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -698,7 +698,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Jobs (Scheduled) ──────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_scheduled_jobs() -> str:
         """List all scheduled background cluster jobs.
 
@@ -706,7 +706,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/jobs"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_realm_sync_jobs() -> str:
         """List scheduled LDAP/Active Directory user synchronization jobs.
 
@@ -716,7 +716,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Mappings (PCI, USB, Directory) ────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_pci_mappings() -> str:
         """List cluster PCI hardware device mappings for hardware passthrough.
 
@@ -724,7 +724,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/mapping/pci"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_usb_mappings() -> str:
         """List cluster USB hardware device mappings for hardware passthrough.
 
@@ -732,7 +732,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/mapping/usb"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_dir_mappings() -> str:
         """List cluster directory mappings for shared storage/container mounts.
 

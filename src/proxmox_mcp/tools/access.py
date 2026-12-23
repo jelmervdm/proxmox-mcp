@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register access/authentication management tools."""
 
     # ── Users ─────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_users(
         enabled: Annotated[bool, Field(description="If True, only return enabled accounts.")] = False,
         full: Annotated[bool, Field(description="If True, include full group membership and token details.")] = True,
@@ -35,7 +35,7 @@ def register(mcp: FastMCP) -> None:
             params["enabled"] = 1
         return format_response(api_request("get", "/access/users", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_user(
         userid: Annotated[str, Field(description="User ID formatted as 'user@realm' (e.g., 'admin@pam' or 'john@pve').")],
     ) -> str:
@@ -49,7 +49,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/access/users/{userid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_user(
         userid: Annotated[str, Field(description="User ID in 'user@realm' format (e.g., 'deploy@pve').")],
         password: Annotated[str, Field(description="Password (required for pve/pam realms).")] = "",
@@ -95,7 +95,7 @@ def register(mcp: FastMCP) -> None:
             params["expire"] = expire
         return format_response(api_request("post", "/access/users", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_user(
         userid: Annotated[str, Field(description="Target user ID ('user@realm').")],
         email: Annotated[str, Field(description="Updated email address.")] = "",
@@ -140,7 +140,7 @@ def register(mcp: FastMCP) -> None:
             params["append"] = 1
         return format_response(api_request("put", f"/access/users/{userid}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_user(
         userid: Annotated[str, Field(description="User ID ('user@realm') to delete.")],
     ) -> str:
@@ -155,7 +155,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── API Tokens ────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_user_tokens(
         userid: Annotated[str, Field(description="User ID ('user@realm').")],
     ) -> str:
@@ -169,7 +169,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/access/users/{userid}/token"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_user_token(
         userid: Annotated[str, Field(description="User ID ('user@realm').")],
         tokenid: Annotated[str, Field(description="Token ID (alphanumeric name).")],
@@ -184,7 +184,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/access/users/{userid}/token/{tokenid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_user_token(
         userid: Annotated[str, Field(description="User ID ('user@realm') owner of the token.")],
         tokenid: Annotated[str, Field(description="Unique alphanumeric token name.")],
@@ -213,7 +213,7 @@ def register(mcp: FastMCP) -> None:
             params["expire"] = expire
         return format_response(api_request("post", f"/access/users/{userid}/token/{tokenid}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_user_token(
         userid: Annotated[str, Field(description="User ID ('user@realm').")],
         tokenid: Annotated[str, Field(description="Token ID to delete.")],
@@ -230,7 +230,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Groups ────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_groups() -> str:
         """List all user groups configured on the cluster.
 
@@ -239,7 +239,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/access/groups"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_group(
         groupid: Annotated[str, Field(description="Group ID.")],
     ) -> str:
@@ -252,7 +252,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/access/groups/{groupid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_group(
         groupid: Annotated[str, Field(description="Group name/ID to create.")],
         comment: Annotated[str, Field(description="Optional group description.")] = "",
@@ -271,7 +271,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/access/groups", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_group(
         groupid: Annotated[str, Field(description="Group ID to update.")],
         comment: Annotated[str, Field(description="Updated description.")] = "",
@@ -289,7 +289,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("put", f"/access/groups/{groupid}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_group(
         groupid: Annotated[str, Field(description="Group ID to delete.")],
     ) -> str:
@@ -304,7 +304,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Roles ─────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_roles() -> str:
         """List all RBAC roles (built-in and custom) configured on the cluster.
 
@@ -313,7 +313,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/access/roles"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_role(
         roleid: Annotated[str, Field(description="Role ID (e.g., 'PVEAdmin', 'PVEVMUser', 'CustomRole').")],
     ) -> str:
@@ -326,7 +326,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/access/roles/{roleid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_role(
         roleid: Annotated[str, Field(description="Unique custom role identifier.")],
         privs: Annotated[
@@ -345,7 +345,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", "/access/roles", roleid=roleid, privs=privs))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_role(
         roleid: Annotated[str, Field(description="Role ID to update.")],
         privs: Annotated[str, Field(description="Comma-separated privilege list.")],
@@ -365,7 +365,7 @@ def register(mcp: FastMCP) -> None:
             params["append"] = 1
         return format_response(api_request("put", f"/access/roles/{roleid}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_role(
         roleid: Annotated[str, Field(description="Custom role ID to delete.")],
     ) -> str:
@@ -380,7 +380,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── ACL (Access Control Lists) ────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_acl() -> str:
         """Get full cluster Access Control List (ACL) permission assignments.
 
@@ -389,7 +389,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/access/acl"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_acl(
         path: Annotated[str, Field(description="Object path (e.g., '/', '/vms/100', '/storage/local', '/pool/mypool').")],
         roles: Annotated[str, Field(description="Comma-separated role IDs (e.g., 'PVEVMAdmin').")],
@@ -427,7 +427,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Auth Domains / Realms ─────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_auth_domains() -> str:
         """List configured authentication realms (PAM, PVE, LDAP, Active Directory, OpenID).
 
@@ -436,7 +436,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/access/domains"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_auth_domain(
         realm: Annotated[str, Field(description="Realm ID (e.g., 'pam', 'pve', 'my-ldap').")],
     ) -> str:
@@ -449,7 +449,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/access/domains/{realm}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def sync_auth_domain(
         realm: Annotated[str, Field(description="Realm ID to synchronize.")],
         dry_run: Annotated[bool, Field(description="If True, only simulate sync without modifying users.")] = False,
@@ -481,7 +481,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── TFA (Two-Factor Authentication) ───────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_tfa(
         userid: Annotated[str, Field(description="Optional user ID ('user@realm') filter. Empty string returns all users.")] = "",
     ) -> str:
@@ -498,7 +498,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Permissions ───────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_permissions(
         userid: Annotated[str, Field(description="Target user ID to test (empty string tests authenticated API user).")] = "",
         path: Annotated[str, Field(description="Proxmox object path to evaluate (empty string tests root '/').")] = "",
@@ -520,7 +520,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Password ──────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def change_password(
         userid: Annotated[str, Field(description="User ID ('user@realm').")],
         password: Annotated[str, Field(description="New password.")],

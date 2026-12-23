@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register pool and ACME tools."""
 
     # ── Pools ─────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_pools() -> str:
         """List all resource pools configured in the Proxmox cluster.
 
@@ -25,7 +25,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/pools"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_pool(
         poolid: Annotated[str, Field(description="Unique identifier of the resource pool (e.g., 'production').")],
     ) -> str:
@@ -39,7 +39,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/pools/{poolid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_pool(
         poolid: Annotated[str, Field(description="Unique ID for the new resource pool.")],
         comment: Annotated[str, Field(description="Optional description or notes for the pool.")] = "",
@@ -58,7 +58,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/pools", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_pool(
         poolid: Annotated[str, Field(description="Unique ID of the pool to update.")],
         comment: Annotated[str, Field(description="Updated description or comment for the pool.")] = "",
@@ -89,7 +89,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = 1
         return format_response(api_request("put", f"/pools/{poolid}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_pool(
         poolid: Annotated[str, Field(description="Unique identifier of the resource pool to delete.")],
     ) -> str:
@@ -104,7 +104,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── ACME (Let's Encrypt Certificates) ─────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_acme_accounts() -> str:
         """List configured ACME (Let's Encrypt) accounts on the cluster.
 
@@ -113,7 +113,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/acme/account"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_acme_account(
         name: Annotated[str, Field(description="Name of the ACME account (defaults to 'default').")] = "default",
     ) -> str:
@@ -127,7 +127,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/acme/account/{name}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def register_acme_account(
         contact: Annotated[str, Field(description="Contact email address for ACME account registration.")],
         directory: Annotated[str, Field(description="ACME directory URL (empty string defaults to Let's Encrypt production).")] = "",
@@ -151,7 +151,7 @@ def register(mcp: FastMCP) -> None:
             params["tos_url"] = tos_url
         return format_response(api_request("post", "/cluster/acme/account", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_acme_plugins() -> str:
         """List configured ACME DNS challenge plugins on the cluster.
 
@@ -160,7 +160,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/acme/plugins"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_acme_plugin(
         id: Annotated[str, Field(description="Unique ID of the ACME DNS challenge plugin.")],
     ) -> str:
@@ -173,7 +173,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/acme/plugins/{id}"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_acme_directories() -> str:
         """List known ACME directory URLs (production, staging, Custom).
 
@@ -181,7 +181,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/acme/directories"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_acme_tos() -> str:
         """Get the current ACME Terms of Service URL.
 
@@ -189,7 +189,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/acme/tos"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def order_node_certificate(
         node: Annotated[str, Field(description="Node name on which to order/renew ACME certificate.")],
         force: Annotated[bool, Field(description="If True, force renewal even if not close to expiration.")] = False,
@@ -208,7 +208,7 @@ def register(mcp: FastMCP) -> None:
             params["force"] = 1
         return format_response(api_request("post", f"/nodes/{node}/certificates/acme/certificate", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_certificates(
         node: Annotated[str, Field(description="Target PVE node name.")],
     ) -> str:

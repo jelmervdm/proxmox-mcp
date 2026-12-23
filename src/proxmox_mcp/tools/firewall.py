@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register firewall management tools."""
 
     # ── Cluster Firewall ──────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_firewall_options() -> str:
         """Get cluster-wide firewall options (enable status, default input/output policies, logging).
 
@@ -25,7 +25,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/firewall/options"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def set_cluster_firewall_options(
         enable: Annotated[int, Field(description="1 to enable firewall globally, 0 to disable, -1 to leave unchanged.")] = -1,
         policy_in: Annotated[str, Field(description="Default ingress policy: 'ACCEPT', 'REJECT', or 'DROP'.")] = "",
@@ -61,7 +61,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", "/cluster/firewall/options", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_cluster_firewall_rules() -> str:
         """List cluster-level firewall rules applied across all host nodes.
 
@@ -70,7 +70,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/firewall/rules"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_cluster_firewall_rule(
         pos: Annotated[int, Field(description="Rule sequence index position.")],
     ) -> str:
@@ -83,7 +83,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/firewall/rules/{pos}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_cluster_firewall_rule(
         action: Annotated[str, Field(description="Action to take: 'ACCEPT', 'DROP', or 'REJECT'.")],
         type: Annotated[str, Field(description="Rule direction or group reference: 'in', 'out', or 'group'.")],
@@ -137,7 +137,7 @@ def register(mcp: FastMCP) -> None:
             params["pos"] = pos
         return format_response(api_request("post", "/cluster/firewall/rules", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_cluster_firewall_rule(
         pos: Annotated[int, Field(description="Rule sequence index to update.")],
         action: Annotated[str, Field(description="Updated action: 'ACCEPT', 'DROP', 'REJECT'.")] = "",
@@ -191,7 +191,7 @@ def register(mcp: FastMCP) -> None:
             params["moveto"] = moveto
         return format_response(api_request("put", f"/cluster/firewall/rules/{pos}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_cluster_firewall_rule(
         pos: Annotated[int, Field(description="Rule sequence index to delete.")],
     ) -> str:
@@ -206,7 +206,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Cluster Firewall Groups (Security Groups) ─────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_firewall_groups() -> str:
         """List all defined firewall security groups (reusable sets of firewall rules).
 
@@ -215,7 +215,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/firewall/groups"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_firewall_group_rules(
         group: Annotated[str, Field(description="Security group name.")],
     ) -> str:
@@ -228,7 +228,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/firewall/groups/{group}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_firewall_group(
         group: Annotated[str, Field(description="Unique security group name.")],
         comment: Annotated[str, Field(description="Optional description.")] = "",
@@ -246,7 +246,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/cluster/firewall/groups", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_firewall_group_rule(
         group: Annotated[str, Field(description="Target security group name.")],
         action: Annotated[str, Field(description="Action: 'ACCEPT', 'DROP', 'REJECT'.")],
@@ -293,7 +293,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Cluster Firewall Aliases & IPSets ─────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_firewall_aliases() -> str:
         """List cluster firewall IP aliases (symbolic names for IP addresses or CIDR ranges).
 
@@ -302,7 +302,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/firewall/aliases"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_firewall_alias(
         name: Annotated[str, Field(description="Unique alias name.")],
         cidr: Annotated[str, Field(description="IP address or subnet CIDR (e.g., '10.0.0.0/24' or '192.168.1.1').")],
@@ -323,7 +323,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/cluster/firewall/aliases", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_firewall_alias(
         name: Annotated[str, Field(description="Alias name to delete.")],
     ) -> str:
@@ -336,7 +336,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("delete", f"/cluster/firewall/aliases/{name}"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_firewall_ipsets() -> str:
         """List cluster firewall IP sets (collections of IP subnets/addresses).
 
@@ -345,7 +345,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/firewall/ipset"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_firewall_ipset(
         name: Annotated[str, Field(description="Unique IP set name.")],
         comment: Annotated[str, Field(description="Optional description.")] = "",
@@ -363,7 +363,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/cluster/firewall/ipset", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_firewall_ipset_entries(
         name: Annotated[str, Field(description="IP set name.")],
     ) -> str:
@@ -376,7 +376,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/firewall/ipset/{name}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def add_firewall_ipset_entry(
         name: Annotated[str, Field(description="Target IP set name.")],
         cidr: Annotated[str, Field(description="IP address or CIDR range to add.")],
@@ -400,7 +400,7 @@ def register(mcp: FastMCP) -> None:
             params["nomatch"] = 1
         return format_response(api_request("post", f"/cluster/firewall/ipset/{name}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_firewall_ipset_entry(
         name: Annotated[str, Field(description="IP set name.")],
         cidr: Annotated[str, Field(description="IP address or CIDR range to remove.")],
@@ -415,7 +415,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("delete", f"/cluster/firewall/ipset/{name}/{cidr}"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_firewall_macros() -> str:
         """List built-in Proxmox firewall macros (predefined rule templates like SSH, HTTP, MySQL).
 
@@ -423,7 +423,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/firewall/macros"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_firewall_refs() -> str:
         """Get all available firewall references (aliases, IP sets, macros) valid in rule parameters.
 
@@ -433,7 +433,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Node Firewall ─────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_firewall_options(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -446,7 +446,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/firewall/options"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def set_node_firewall_options(
         node: Annotated[str, Field(description="PVE host node name.")],
         enable: Annotated[int, Field(description="1 to enable firewall on node, 0 to disable, -1 to leave unchanged.")] = -1,
@@ -484,7 +484,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", f"/nodes/{node}/firewall/options", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_node_firewall_rules(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -497,7 +497,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/firewall/rules"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_firewall_log(
         node: Annotated[str, Field(description="PVE host node name.")],
         limit: Annotated[int, Field(description="Max log lines to return.")] = 50,
@@ -514,7 +514,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── VM/Container Firewall ─────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_firewall_options(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -529,7 +529,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/firewall/options"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def set_vm_firewall_options(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -573,7 +573,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", f"/nodes/{node}/qemu/{vmid}/firewall/options", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_vm_firewall_rules(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -588,7 +588,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/firewall/rules"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_vm_firewall_rule(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -632,7 +632,7 @@ def register(mcp: FastMCP) -> None:
                 params[key] = val
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/firewall/rules", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_container_firewall_options(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -647,7 +647,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/firewall/options"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_container_firewall_rules(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -662,7 +662,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/firewall/rules"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_container_firewall_rule(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],

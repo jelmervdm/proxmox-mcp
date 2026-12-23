@@ -5,25 +5,30 @@ from unittest.mock import patch
 
 class TestServerImport:
     def test_mcp_server_loads(self):
-        """Server module should import and create the FastMCP instance."""
+        """Server module should import and create the MCPServer instance."""
         from proxmox_mcp.server import mcp
 
         assert mcp is not None
         assert mcp.name == "Proxmox MCP Server"
 
-    def test_all_tools_registered(self):
+    async def test_all_tools_registered(self):
         """All 297 tools should be registered without duplicates."""
         from proxmox_mcp.server import mcp
 
-        tools = mcp._tool_manager._tools
+        tools = await mcp.list_tools()
         assert len(tools) == 297
 
-    def test_no_duplicate_tool_names(self):
+        raw_tool = next(t for t in tools if t.name == "proxmox_api_raw")
+        assert raw_tool.annotations is not None
+        wire = raw_tool.annotations.model_dump(by_alias=True, exclude_none=True)
+        assert wire["destructiveHint"] is True
+
+    async def test_no_duplicate_tool_names(self):
         """Tool names should be unique."""
         from proxmox_mcp.server import mcp
 
-        tools = mcp._tool_manager._tools
-        names = list(tools.keys())
+        tools = await mcp.list_tools()
+        names = [t.name for t in tools]
         assert len(names) == len(set(names)), f"Duplicate tools found: {[n for n in names if names.count(n) > 1]}"
 
 
@@ -32,12 +37,13 @@ class TestToolModuleRegistration:
 
     def _count_tools_from_module(self, module_name: str) -> int:
         """Count @mcp.tool() decorators by importing and registering a single module."""
-        from mcp.server.fastmcp import FastMCP
+        import asyncio
+        from mcp.server.mcpserver import MCPServer
 
-        test_mcp = FastMCP("test")
+        test_mcp = MCPServer("test")
         mod = __import__(f"proxmox_mcp.tools.{module_name}", fromlist=["register"])
         mod.register(test_mcp)
-        return len(test_mcp._tool_manager._tools)
+        return len(asyncio.run(test_mcp.list_tools()))
 
     def test_nodes_module(self):
         assert self._count_tools_from_module("nodes") == 36

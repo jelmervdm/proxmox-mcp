@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register storage management tools."""
 
     # ── Datacenter-Level Storage Configuration ────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_storage(
         type: Annotated[
             str,
@@ -38,7 +38,7 @@ def register(mcp: FastMCP) -> None:
             params["type"] = type
         return format_response(api_request("get", "/storage", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_storage_config(
         storage: Annotated[str, Field(description="Storage identifier (e.g., 'local', 'local-lvm', 'pbs-backup').")],
     ) -> str:
@@ -52,7 +52,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/storage/{storage}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_storage(
         storage: Annotated[str, Field(description="Unique storage pool identifier.")],
         type: Annotated[
@@ -127,7 +127,7 @@ def register(mcp: FastMCP) -> None:
             params["maxfiles"] = maxfiles
         return format_response(api_request("post", "/storage", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_storage(
         storage: Annotated[str, Field(description="Storage ID to update.")],
         content: Annotated[str, Field(description="Comma-separated allowed content types.")] = "",
@@ -160,7 +160,7 @@ def register(mcp: FastMCP) -> None:
             params["disable"] = int(disable)
         return format_response(api_request("put", f"/storage/{storage}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_storage(
         storage: Annotated[str, Field(description="Storage ID to delete from cluster configuration.")],
     ) -> str:
@@ -175,7 +175,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Node-Level Storage ────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_node_storage(
         node: Annotated[str, Field(description="PVE node name.")],
         content: Annotated[str, Field(description="Filter by content type ('images', 'iso', 'backup', etc.).")] = "",
@@ -196,7 +196,7 @@ def register(mcp: FastMCP) -> None:
             params["content"] = content
         return format_response(api_request("get", f"/nodes/{node}/storage", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_storage_status(
         node: Annotated[str, Field(description="PVE host node name.")],
         storage: Annotated[str, Field(description="Storage pool ID.")],
@@ -211,7 +211,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/storage/{storage}/status"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_storage_content(
         node: Annotated[str, Field(description="Target PVE node name.")],
         storage: Annotated[str, Field(description="Storage pool ID.")],
@@ -236,7 +236,7 @@ def register(mcp: FastMCP) -> None:
             params["vmid"] = vmid
         return format_response(api_request("get", f"/nodes/{node}/storage/{storage}/content", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_storage_volume_info(
         node: Annotated[str, Field(description="PVE node name.")],
         storage: Annotated[str, Field(description="Storage pool ID.")],
@@ -253,7 +253,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/storage/{storage}/content/{volume}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def allocate_storage_volume(
         node: Annotated[str, Field(description="Target PVE host node name.")],
         storage: Annotated[str, Field(description="Storage ID to allocate volume in.")],
@@ -280,7 +280,7 @@ def register(mcp: FastMCP) -> None:
             params["format"] = format
         return format_response(api_request("post", f"/nodes/{node}/storage/{storage}/content", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_storage_volume(
         node: Annotated[str, Field(description="PVE node name.")],
         storage: Annotated[str, Field(description="Storage ID.")],
@@ -297,7 +297,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("delete", f"/nodes/{node}/storage/{storage}/content/{volume}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def upload_to_storage(
         node: Annotated[str, Field(description="PVE node name.")],
         storage: Annotated[str, Field(description="Storage ID.")],
@@ -321,7 +321,7 @@ def register(mcp: FastMCP) -> None:
             params["tmpfilename"] = tmpfilename
         return format_response(api_request("post", f"/nodes/{node}/storage/{storage}/upload", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def download_url_to_storage(
         node: Annotated[str, Field(description="Target host node name.")],
         storage: Annotated[str, Field(description="Target storage ID.")],
@@ -351,7 +351,7 @@ def register(mcp: FastMCP) -> None:
             params["checksum-algorithm"] = checksum_algorithm
         return format_response(api_request("post", f"/nodes/{node}/storage/{storage}/download-url", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_storage_rrddata(
         node: Annotated[str, Field(description="PVE node name.")],
         storage: Annotated[str, Field(description="Storage ID.")],
@@ -368,7 +368,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/storage/{storage}/rrddata", timeframe=timeframe))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def prune_storage_backups(
         node: Annotated[str, Field(description="PVE host node name.")],
         storage: Annotated[str, Field(description="Storage ID containing backups.")],
@@ -401,7 +401,7 @@ def register(mcp: FastMCP) -> None:
             return format_response(api_request("get", f"/nodes/{node}/storage/{storage}/prunebackups", **params))
         return format_response(api_request("delete", f"/nodes/{node}/storage/{storage}/prunebackups", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_file_restore(
         node: Annotated[str, Field(description="PVE node name.")],
         storage: Annotated[str, Field(description="Storage ID (PBS or directory storage).")],
@@ -429,7 +429,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Disk Management ───────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_lvm_volumes(
         node: Annotated[str, Field(description="Target PVE host node name.")],
     ) -> str:
@@ -443,7 +443,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/disks/lvm"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_lvm(
         node: Annotated[str, Field(description="Target host node name.")],
         name: Annotated[str, Field(description="Name for the new Volume Group.")],
@@ -470,7 +470,7 @@ def register(mcp: FastMCP) -> None:
             )
         )
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_lvm(
         node: Annotated[str, Field(description="Target host node name.")],
         name: Annotated[str, Field(description="Volume Group name to destroy.")],
@@ -490,7 +490,7 @@ def register(mcp: FastMCP) -> None:
             params["cleanup-disks"] = 1
         return format_response(api_request("delete", f"/nodes/{node}/disks/lvm/{name}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_lvmthin_pools(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -503,7 +503,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/disks/lvmthin"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_lvmthin(
         node: Annotated[str, Field(description="Host node name.")],
         name: Annotated[str, Field(description="Name for the LVM thin pool.")],
@@ -530,7 +530,7 @@ def register(mcp: FastMCP) -> None:
             )
         )
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_lvmthin(
         node: Annotated[str, Field(description="Target host node name.")],
         name: Annotated[str, Field(description="LVM Thin Pool name to destroy.")],
@@ -547,7 +547,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("delete", f"/nodes/{node}/disks/lvmthin/{name}", volume_group=volume_group))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_zfs_pools(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -561,7 +561,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/disks/zfs"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_zfs_pool(
         node: Annotated[str, Field(description="PVE host node name.")],
         name: Annotated[str, Field(description="ZFS pool name (e.g., 'rpool', 'tank').")],
@@ -576,7 +576,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/disks/zfs/{name}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_zfs_pool(
         node: Annotated[str, Field(description="PVE host node name.")],
         name: Annotated[str, Field(description="ZFS pool name.")],
@@ -615,7 +615,7 @@ def register(mcp: FastMCP) -> None:
             )
         )
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def destroy_zfs_pool(
         node: Annotated[str, Field(description="PVE host node name.")],
         name: Annotated[str, Field(description="ZFS pool name to destroy.")],
@@ -635,7 +635,7 @@ def register(mcp: FastMCP) -> None:
             params["cleanup-disks"] = 1
         return format_response(api_request("delete", f"/nodes/{node}/disks/zfs/{name}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def zfs_scrub(
         node: Annotated[str, Field(description="PVE host node name.")],
         name: Annotated[str, Field(description="ZFS pool name to scrub (e.g., 'rpool', 'tank').")],
@@ -652,7 +652,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/disks/zfs/{name}", action=action))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_directory_storage(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -665,7 +665,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/disks/directory"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_directory_storage(
         node: Annotated[str, Field(description="Host node name.")],
         name: Annotated[str, Field(description="Storage mount name.")],
@@ -695,7 +695,7 @@ def register(mcp: FastMCP) -> None:
             )
         )
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_directory_storage(
         node: Annotated[str, Field(description="Target host node name.")],
         name: Annotated[str, Field(description="Directory storage mount identifier to remove.")],
@@ -713,7 +713,7 @@ def register(mcp: FastMCP) -> None:
             params["cleanup-disks"] = 1
         return format_response(api_request("delete", f"/nodes/{node}/disks/directory/{name}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def initialize_gpt(
         node: Annotated[str, Field(description="Target host node name.")],
         disk: Annotated[str, Field(description="Disk device path (e.g., '/dev/sdb').")],

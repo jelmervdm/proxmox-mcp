@@ -3,7 +3,7 @@
 import json
 from unittest.mock import patch
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from proxmox_mcp.client import api_request, format_response
 from proxmox_mcp.tools import access, cluster, storage
 
@@ -60,7 +60,7 @@ class TestClusterTools:
         assert result["fail_count"] == 0
 
     def test_get_cluster_tasks_client_side_limit(self, mock_proxmox_client):
-        server = FastMCP("test")
+        server = MCPServer("test")
         cluster.register(server)
         tool = server._tool_manager._tools["get_cluster_tasks"]
 
@@ -96,7 +96,7 @@ class TestAccessTools:
 
     def test_update_acl_forwards_path_param(self):
         """update_acl's ``path`` argument must reach api_request as a keyword param."""
-        server = FastMCP("test")
+        server = MCPServer("test")
         access.register(server)
         tool = server._tool_manager._tools["update_acl"]
 
@@ -121,7 +121,7 @@ class TestAccessTools:
 
     def test_get_permissions_forwards_path_param(self):
         """get_permissions must forward ``path`` when it is non-empty."""
-        server = FastMCP("test")
+        server = MCPServer("test")
         access.register(server)
         tool = server._tool_manager._tools["get_permissions"]
 
@@ -177,7 +177,7 @@ class TestStorageTools:
 
     def test_create_storage_forwards_path_param(self):
         """create_storage must forward ``path`` without colliding with api_request."""
-        server = FastMCP("test")
+        server = MCPServer("test")
         storage.register(server)
         tool = server._tool_manager._tools["create_storage"]
 

@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register LXC container management tools."""
 
     # ── Listing & Status ──────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_containers(
         node: Annotated[str, Field(description="PVE host node name (e.g., 'pve1').")],
     ) -> str:
@@ -30,7 +30,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_container_status(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID (CTID, e.g., 101).")],
@@ -46,7 +46,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/status/current"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_container_config(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -61,7 +61,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/config"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_container_pending(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -76,7 +76,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/pending"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_container_interfaces(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -91,7 +91,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/interfaces"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_container_rrddata(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -108,7 +108,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/rrddata", timeframe=timeframe))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_container_feature(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -127,7 +127,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Create / Delete ───────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_container(
         node: Annotated[str, Field(description="Target PVE host node name.")],
         vmid: Annotated[int, Field(description="Unique Container ID (CTID, e.g., 101).")],
@@ -220,7 +220,7 @@ def register(mcp: FastMCP) -> None:
             params["start"] = 1
         return format_response(api_request("post", f"/nodes/{node}/lxc", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_container_config(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID.")],
@@ -301,7 +301,7 @@ def register(mcp: FastMCP) -> None:
                         params[k.strip()] = v.strip()
         return format_response(api_request("put", f"/nodes/{node}/lxc/{vmid}/config", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_container(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="LXC container ID to destroy.")],
@@ -329,7 +329,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Power Management ──────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def start_container(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -345,7 +345,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/status/start"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def stop_container(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -360,7 +360,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/status/stop"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def shutdown_container(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -383,7 +383,7 @@ def register(mcp: FastMCP) -> None:
             params["timeout"] = timeout
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/status/shutdown", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def reboot_container(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -403,7 +403,7 @@ def register(mcp: FastMCP) -> None:
             params["timeout"] = timeout
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/status/reboot", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def suspend_container(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -419,7 +419,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/status/suspend"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def resume_container(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -436,7 +436,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Clone / Migrate / Template ────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def clone_container(
         node: Annotated[str, Field(description="Source PVE host node name.")],
         vmid: Annotated[int, Field(description="Source LXC container ID.")],
@@ -480,7 +480,7 @@ def register(mcp: FastMCP) -> None:
             params["full"] = 1
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/clone", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def migrate_container(
         node: Annotated[str, Field(description="Source PVE host node name.")],
         vmid: Annotated[int, Field(description="Container ID to migrate.")],
@@ -510,7 +510,7 @@ def register(mcp: FastMCP) -> None:
             params["target-storage"] = target_storage
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/migrate", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def convert_container_to_template(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID to convert.")],
@@ -525,7 +525,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/template"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def resize_container_disk(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -544,7 +544,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("put", f"/nodes/{node}/lxc/{vmid}/resize", disk=disk, size=size))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def move_container_volume(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="Source container ID.")],
@@ -580,7 +580,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Snapshots ─────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_container_snapshots(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -596,7 +596,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/lxc/{vmid}/snapshot"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_container_snapshot(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -619,7 +619,7 @@ def register(mcp: FastMCP) -> None:
             params["description"] = description
         return format_response(api_request("post", f"/nodes/{node}/lxc/{vmid}/snapshot", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_container_snapshot(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],
@@ -641,7 +641,7 @@ def register(mcp: FastMCP) -> None:
             params["force"] = 1
         return format_response(api_request("delete", f"/nodes/{node}/lxc/{vmid}/snapshot/{snapname}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def rollback_container_snapshot(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="Container ID.")],

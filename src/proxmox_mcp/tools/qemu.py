@@ -5,19 +5,19 @@ from __future__ import annotations
 import shlex
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register QEMU VM management tools."""
 
     # ── Listing & Status ──────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_vms(
         node: Annotated[str, Field(description="PVE host node name (e.g., 'pve1').")],
     ) -> str:
@@ -31,7 +31,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_status(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID (e.g., 100).")],
@@ -47,7 +47,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/status/current"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_config(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -65,7 +65,7 @@ def register(mcp: FastMCP) -> None:
         params: dict = {"current": int(current)}
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/config", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_pending(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -80,7 +80,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/pending"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_feature(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -97,7 +97,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/feature", feature=feature))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_rrddata(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -116,7 +116,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Create / Delete ───────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_vm(
         node: Annotated[str, Field(description="Target PVE host node name.")],
         vmid: Annotated[int, Field(description="Unique VM ID (e.g., 100).")],
@@ -201,7 +201,7 @@ def register(mcp: FastMCP) -> None:
             params["onboot"] = 1
         return format_response(api_request("post", f"/nodes/{node}/qemu", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_vm_config(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -281,7 +281,7 @@ def register(mcp: FastMCP) -> None:
                         params[k.strip()] = v.strip()
         return format_response(api_request("put", f"/nodes/{node}/qemu/{vmid}/config", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_vm(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID to destroy.")],
@@ -305,7 +305,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Power Management ──────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def start_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -326,7 +326,7 @@ def register(mcp: FastMCP) -> None:
             params["timeout"] = timeout
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/status/start", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def stop_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -354,7 +354,7 @@ def register(mcp: FastMCP) -> None:
             params["overrule-shutdown"] = 1
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/status/stop", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def shutdown_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -377,7 +377,7 @@ def register(mcp: FastMCP) -> None:
             params["timeout"] = timeout
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/status/shutdown", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def reboot_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -397,7 +397,7 @@ def register(mcp: FastMCP) -> None:
             params["timeout"] = timeout
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/status/reboot", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def suspend_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -418,7 +418,7 @@ def register(mcp: FastMCP) -> None:
             params["todisk"] = 1
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/status/suspend", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def resume_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -433,7 +433,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/status/resume"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def reset_vm(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -450,7 +450,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Clone / Migrate / Template ────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def clone_vm(
         node: Annotated[str, Field(description="Source PVE host node name.")],
         vmid: Annotated[int, Field(description="Source QEMU VM ID.")],
@@ -496,7 +496,7 @@ def register(mcp: FastMCP) -> None:
             params["snapname"] = snapname
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/clone", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def migrate_vm(
         node: Annotated[str, Field(description="Source PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID to migrate.")],
@@ -526,7 +526,7 @@ def register(mcp: FastMCP) -> None:
             params["targetstorage"] = targetstorage
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/migrate", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def convert_vm_to_template(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID to convert.")],
@@ -541,7 +541,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/template"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def resize_vm_disk(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -560,7 +560,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("put", f"/nodes/{node}/qemu/{vmid}/resize", disk=disk, size=size))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def move_vm_disk(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="Source QEMU VM ID.")],
@@ -594,7 +594,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = 1
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/move_disk", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def unlink_vm_disk(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -618,7 +618,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Snapshots ─────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_vm_snapshots(
         node: Annotated[str, Field(description="PVE node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -634,7 +634,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/snapshot"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_vm_snapshot(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -661,7 +661,7 @@ def register(mcp: FastMCP) -> None:
             params["vmstate"] = 1
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/snapshot", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_vm_snapshot(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -683,7 +683,7 @@ def register(mcp: FastMCP) -> None:
             params["force"] = 1
         return format_response(api_request("delete", f"/nodes/{node}/qemu/{vmid}/snapshot/{snapname}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def rollback_vm_snapshot(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -707,7 +707,7 @@ def register(mcp: FastMCP) -> None:
             params["start"] = 1
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/snapshot/{snapname}/rollback", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_snapshot_config(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -726,7 +726,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Cloud-Init ────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_cloudinit(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -741,7 +741,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/cloudinit"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_vm_cloudinit(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -779,7 +779,7 @@ def register(mcp: FastMCP) -> None:
                 params[key] = val
         return format_response(api_request("put", f"/nodes/{node}/qemu/{vmid}/cloudinit", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def dump_vm_cloudinit(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -798,7 +798,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── QEMU Guest Agent ──────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def vm_agent_exec(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -832,7 +832,7 @@ def register(mcp: FastMCP) -> None:
             params["input-data"] = input_data
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/agent/exec", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def vm_agent_exec_status(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -849,7 +849,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/agent/exec-status", pid=pid))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def vm_agent_file_read(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -866,7 +866,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/agent/file-read", file=file))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def vm_agent_file_write(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -885,7 +885,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/agent/file-write", file=file, content=content))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def vm_agent_get_info(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -905,7 +905,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/qemu/{vmid}/agent/{info_type}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def vm_agent_set_password(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -931,7 +931,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Console Access ────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_vncproxy(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -948,7 +948,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/vncproxy", websocket=int(websocket)))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vm_spiceproxy(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -963,7 +963,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/qemu/{vmid}/spiceproxy"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def send_vm_key(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],
@@ -980,7 +980,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("put", f"/nodes/{node}/qemu/{vmid}/sendkey", key=key))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def send_vm_monitor_command(
         node: Annotated[str, Field(description="PVE host node name.")],
         vmid: Annotated[int, Field(description="QEMU VM ID.")],

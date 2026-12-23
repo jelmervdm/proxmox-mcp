@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register backup management tools."""
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_backup_jobs() -> str:
         """List all scheduled cluster backup jobs (vzdump).
 
@@ -23,7 +23,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/backup"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_backup_job(
         id: Annotated[str, Field(description="Backup job identifier (e.g., 'backup-100').")],
     ) -> str:
@@ -37,7 +37,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/backup/{id}"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_backup_job_included_volumes(
         id: Annotated[str, Field(description="Backup job ID.")],
     ) -> str:
@@ -50,7 +50,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/backup/{id}/included_volumes"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_backup_job(
         storage: Annotated[str, Field(description="Target storage ID for backups (e.g., 'local', 'pbs-server').")],
         schedule: Annotated[str, Field(description="Calendar schedule string (e.g., 'daily', 'sat 02:00', 'mon..fri 23:00').")] = "daily",
@@ -111,7 +111,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/cluster/backup", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_backup_job(
         id: Annotated[str, Field(description="Backup job ID to update.")],
         storage: Annotated[str, Field(description="New target storage ID.")] = "",
@@ -161,7 +161,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", f"/cluster/backup/{id}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_backup_job(
         id: Annotated[str, Field(description="Backup job ID to delete.")],
     ) -> str:
@@ -174,7 +174,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("delete", f"/cluster/backup/{id}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def create_vzdump(
         node: Annotated[str, Field(description="Target PVE host node for the vzdump process.")],
         vmid: Annotated[str, Field(description="Comma-separated VM/CT IDs to back up (e.g., '100,101').")] = "",
@@ -209,7 +209,7 @@ def register(mcp: FastMCP) -> None:
             params["stdout"] = 1
         return format_response(api_request("post", f"/nodes/{node}/vzdump", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vzdump_defaults(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -222,7 +222,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/vzdump/defaults"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_vzdump_extractconfig(
         node: Annotated[str, Field(description="Node name where volume resides.")],
         volume: Annotated[str, Field(description="Backup volume ID (e.g., 'local:backup/vzdump-qemu-100-2026_07_01.vma.zst').")],
@@ -239,7 +239,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Backup file restore ───────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_backup_file_restore(
         node: Annotated[str, Field(description="Node name where storage resides.")],
         storage: Annotated[str, Field(description="Storage ID containing the backup.")],
@@ -266,7 +266,7 @@ def register(mcp: FastMCP) -> None:
             )
         )
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def download_file_restore(
         node: Annotated[str, Field(description="Node name.")],
         storage: Annotated[str, Field(description="Storage ID.")],

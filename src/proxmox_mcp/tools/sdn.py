@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register SDN management tools."""
 
     # ── VNets ─────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_sdn_vnets() -> str:
         """List SDN virtual networks (VNets) configured on the cluster.
 
@@ -25,7 +25,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/sdn/vnets"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_sdn_vnet(
         vnet: Annotated[str, Field(description="VNet identifier (e.g., 'vnet0').")],
     ) -> str:
@@ -39,7 +39,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/sdn/vnets/{vnet}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_sdn_vnet(
         vnet: Annotated[str, Field(description="Name/ID for the new VNet.")],
         zone: Annotated[str, Field(description="Associated SDN zone ID (e.g., 'myzone').")],
@@ -68,7 +68,7 @@ def register(mcp: FastMCP) -> None:
             params["vlanaware"] = 1
         return format_response(api_request("post", "/cluster/sdn/vnets", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_sdn_vnet(
         vnet: Annotated[str, Field(description="VNet ID to update.")],
         zone: Annotated[str, Field(description="New associated zone ID.")] = "",
@@ -98,7 +98,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", f"/cluster/sdn/vnets/{vnet}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_sdn_vnet(
         vnet: Annotated[str, Field(description="ID of the VNet to delete.")],
     ) -> str:
@@ -113,7 +113,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── VNet Subnets ──────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_sdn_subnets(
         vnet: Annotated[str, Field(description="VNet ID for which to list subnets.")],
     ) -> str:
@@ -126,7 +126,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/sdn/vnets/{vnet}/subnets"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_sdn_subnet(
         vnet: Annotated[str, Field(description="VNet ID to attach the subnet to.")],
         subnet: Annotated[str, Field(description="Subnet CIDR notation (e.g., '10.0.0.0/24').")],
@@ -156,7 +156,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Zones ─────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_sdn_zones() -> str:
         """List SDN network zones (VLAN, VXLAN, EVPN, Simple).
 
@@ -165,7 +165,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/sdn/zones"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_sdn_zone(
         zone: Annotated[str, Field(description="SDN Zone ID.")],
     ) -> str:
@@ -178,7 +178,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/sdn/zones/{zone}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_sdn_zone(
         zone: Annotated[str, Field(description="Unique ID for the new zone.")],
         type: Annotated[str, Field(description="Zone technology type: 'simple', 'vlan', 'qinq', 'vxlan', or 'evpn'.")],
@@ -210,7 +210,7 @@ def register(mcp: FastMCP) -> None:
             params["mtu"] = mtu
         return format_response(api_request("post", "/cluster/sdn/zones", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_sdn_zone(
         zone: Annotated[str, Field(description="Zone ID to delete.")],
     ) -> str:
@@ -225,7 +225,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Controllers ───────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_sdn_controllers() -> str:
         """List SDN control-plane controllers (e.g., BGP/EVPN controllers).
 
@@ -233,7 +233,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/sdn/controllers"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_sdn_controller(
         controller: Annotated[str, Field(description="Controller ID.")],
     ) -> str:
@@ -248,7 +248,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── IPAM ──────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_sdn_ipams() -> str:
         """List configured IP Address Management (IPAM) plugins.
 
@@ -256,7 +256,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/sdn/ipams"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_sdn_ipam(
         ipam: Annotated[str, Field(description="IPAM plugin identifier.")],
     ) -> str:
@@ -271,7 +271,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── DNS ───────────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_sdn_dns() -> str:
         """List configured SDN DNS integration plugins.
 
@@ -281,7 +281,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── Apply SDN Changes ─────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def apply_sdn_changes() -> str:
         """Reload and apply pending SDN configurations across all PVE cluster nodes.
 

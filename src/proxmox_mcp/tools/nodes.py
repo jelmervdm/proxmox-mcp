@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register node management tools."""
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_nodes() -> str:
         """List all PVE nodes in the Proxmox cluster with status, CPU, memory, and uptime metrics.
 
@@ -23,7 +23,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/nodes"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_status(
         node: Annotated[str, Field(description="Target PVE node name (e.g., 'pve1').")],
     ) -> str:
@@ -37,7 +37,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/status"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_config(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -50,7 +50,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/config"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_dns(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -63,7 +63,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/dns"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_network(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -77,7 +77,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/network"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_network_interface(
         node: Annotated[str, Field(description="PVE node name.")],
         iface: Annotated[str, Field(description="Network interface name (e.g., 'vmbr0', 'eth0').")],
@@ -92,7 +92,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/network/{iface}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_node_network_interface(
         node: Annotated[str, Field(description="PVE node name.")],
         iface: Annotated[str, Field(description="Interface name to create (e.g., 'vmbr1').")],
@@ -135,7 +135,7 @@ def register(mcp: FastMCP) -> None:
             params["comments"] = comments
         return format_response(api_request("post", f"/nodes/{node}/network", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_node_services(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -149,7 +149,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/services"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def manage_node_service(
         node: Annotated[str, Field(description="Target PVE host node name.")],
         service: Annotated[str, Field(description="Service identifier (e.g., 'pvedaemon', 'pveproxy', 'ssh', 'cron', 'postfix').")],
@@ -168,7 +168,7 @@ def register(mcp: FastMCP) -> None:
             return "Error: action must be one of: start, stop, restart, reload"
         return format_response(api_request("post", f"/nodes/{node}/services/{service}/{action}"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_syslog(
         node: Annotated[str, Field(description="PVE node name.")],
         limit: Annotated[int, Field(description="Max log lines to return.")] = 50,
@@ -195,7 +195,7 @@ def register(mcp: FastMCP) -> None:
             params["until"] = until
         return format_response(api_request("get", f"/nodes/{node}/syslog", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_journal(
         node: Annotated[str, Field(description="PVE node name.")],
         lastentries: Annotated[int, Field(description="Max entries to return.")] = 50,
@@ -223,7 +223,7 @@ def register(mcp: FastMCP) -> None:
             params["startcursor"] = startcursor
         return format_response(api_request("get", f"/nodes/{node}/journal", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_node_tasks(
         node: Annotated[str, Field(description="PVE node name.")],
         limit: Annotated[int, Field(description="Max tasks to return.")] = 50,
@@ -254,7 +254,7 @@ def register(mcp: FastMCP) -> None:
             params["statusfilter"] = statusfilter
         return format_response(api_request("get", f"/nodes/{node}/tasks", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_task_status(
         node: Annotated[str, Field(description="PVE host node name.")],
         upid: Annotated[str, Field(description="Task Unique Process ID (UPID) string.")],
@@ -270,7 +270,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/tasks/{upid}/status"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_task_log(
         node: Annotated[str, Field(description="PVE node name.")],
         upid: Annotated[str, Field(description="Task UPID string.")],
@@ -289,7 +289,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/tasks/{upid}/log", limit=limit, start=start))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def stop_task(
         node: Annotated[str, Field(description="PVE node name.")],
         upid: Annotated[str, Field(description="UPID string of the task to abort.")],
@@ -304,7 +304,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("delete", f"/nodes/{node}/tasks/{upid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_time(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -317,7 +317,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/time"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_subscription(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -330,7 +330,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/subscription"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_apt_update(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -344,7 +344,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/apt/update"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def run_apt_update(
         node: Annotated[str, Field(description="Target PVE host node name.")],
     ) -> str:
@@ -357,7 +357,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/apt/update"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_report(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -370,7 +370,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/report"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_disks(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -384,7 +384,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/disks/list"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_disk_smart(
         node: Annotated[str, Field(description="PVE host node name.")],
         disk: Annotated[str, Field(description="Disk device path (e.g., '/dev/sda', '/dev/nvme0n1').")],
@@ -399,7 +399,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/disks/smart", disk=disk))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_hardware_pci(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -412,7 +412,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/hardware/pci"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_hardware_usb(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -425,7 +425,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/hardware/usb"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_capabilities_qemu(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -440,7 +440,7 @@ def register(mcp: FastMCP) -> None:
         machines = api_request("get", f"/nodes/{node}/capabilities/qemu/machines")
         return format_response({"cpu_models": cpu, "machine_types": machines})
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_storage_scan(
         node: Annotated[str, Field(description="PVE host node name.")],
         scan_type: Annotated[str, Field(description="Scan target type: 'nfs', 'cifs', 'iscsi', 'lvm', 'lvmthin', 'zfs', or 'pbs'.")],
@@ -460,7 +460,7 @@ def register(mcp: FastMCP) -> None:
             params["server"] = server
         return format_response(api_request("get", f"/nodes/{node}/scan/{scan_type}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def wakeonlan_node(
         node: Annotated[str, Field(description="Node name to power on.")],
     ) -> str:
@@ -473,7 +473,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/wakeonlan"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def reboot_node(
         node: Annotated[str, Field(description="PVE host node name to reboot.")],
     ) -> str:
@@ -487,7 +487,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/status", command="reboot"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=False))
     def shutdown_node(
         node: Annotated[str, Field(description="PVE host node name to power down.")],
     ) -> str:
@@ -501,7 +501,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/nodes/{node}/status", command="shutdown"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def startall_node(
         node: Annotated[str, Field(description="PVE node name.")],
         force: Annotated[bool, Field(description="If True, force start guests even if running.")] = False,
@@ -523,7 +523,7 @@ def register(mcp: FastMCP) -> None:
             params["vms"] = vms
         return format_response(api_request("post", f"/nodes/{node}/startall", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def stopall_node(
         node: Annotated[str, Field(description="PVE host node name.")],
         vms: Annotated[str, Field(description="Comma-separated VMIDs to stop (empty string stops all).")] = "",
@@ -541,7 +541,7 @@ def register(mcp: FastMCP) -> None:
             params["vms"] = vms
         return format_response(api_request("post", f"/nodes/{node}/stopall", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_hosts(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -554,7 +554,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/hosts"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_version(
         node: Annotated[str, Field(description="PVE node name.")],
     ) -> str:
@@ -567,7 +567,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/version"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_netstat(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -580,7 +580,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/netstat"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_node_aplinfo(
         node: Annotated[str, Field(description="PVE host node name.")],
     ) -> str:
@@ -594,7 +594,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/nodes/{node}/aplinfo"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def download_appliance_template(
         node: Annotated[str, Field(description="Target host node name.")],
         storage: Annotated[str, Field(description="Target storage ID.")],

@@ -8,7 +8,7 @@ import threading
 from typing import Annotated, Any
 
 from pydantic import Field
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 
 from proxmox_mcp.tools import (
@@ -28,7 +28,7 @@ from proxmox_mcp.client import api_request, format_response
 
 logger = logging.getLogger(__name__)
 
-mcp = FastMCP(
+mcp = MCPServer(
     "Proxmox MCP Server",
     instructions="Manage Proxmox VE clusters, nodes, VMs, containers, storage, networking, and more.",
 )
@@ -50,7 +50,7 @@ storage.register(mcp)
 # ── Generic escape-hatch tool ────────────────────────────────────────
 
 
-@mcp.tool(annotations=ToolAnnotations(destructiveHint=True, readOnlyHint=False, idempotentHint=False))
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True, read_only_hint=False, idempotent_hint=False))
 def proxmox_api_raw(
     method: Annotated[str, Field(description="HTTP method: 'get', 'post', 'put', or 'delete'.")],
     path: Annotated[str, Field(description="API path (e.g. '/nodes/pve1/qemu/100/status/current').")],
@@ -231,7 +231,7 @@ def route_tools(query: str) -> str:
     return "\n".join(lines)
 
 
-async def call_routed_tool(name: str, arguments: str = "{}", ctx: Context = None) -> str:  # type: ignore[assignment]
+async def call_routed_tool(name: str, arguments: str = "{}", ctx: Context | None = None) -> str:
     """Invoke a tool returned by route_tools.
 
     Args:
@@ -258,22 +258,25 @@ async def call_routed_tool(name: str, arguments: str = "{}", ctx: Context = None
     except _json.JSONDecodeError as e:
         return f"Invalid JSON arguments: {e}"
 
-    tm = mcp._tool_manager  # type: ignore[attr-defined]
-    result = await tm.call_tool(name, parsed, ctx)
+    result = await mcp.call_tool(name, parsed, context=ctx)
+    if hasattr(result, "content"):
+        texts = [c.text for c in result.content if hasattr(c, "text")]
+        if texts:
+            return "\n".join(texts)
 
     return str(result)
 
 
 def _install_routing_hooks() -> None:
-    """Patch FastMCP's tool manager so core/visible tools are listed in routed mode."""
+    """Patch MCPServer's tool manager so core/visible tools are listed in routed mode."""
     if not _is_routed_mode():
         logger.info("Tool routing disabled — all %d tools visible", len(mcp._tool_manager._tools))  # type: ignore[attr-defined]
         return
 
     visible_count = len(_get_always_visible_tools())
     logger.info("Tool routing enabled — %d core tools visible", visible_count)
-    mcp.tool()(route_tools)
-    mcp.tool()(call_routed_tool)
+    mcp.tool(annotations=ToolAnnotations(read_only_hint=True))(route_tools)
+    mcp.tool(annotations=ToolAnnotations(read_only_hint=False))(call_routed_tool)
     tm = mcp._tool_manager  # type: ignore[attr-defined]
     tm.list_tools = _filtered_list_tools  # type: ignore[method-assign]
 

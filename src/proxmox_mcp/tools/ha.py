@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from proxmox_mcp.client import api_request, format_response
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: MCPServer) -> None:
     """Register HA management tools."""
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ha_status() -> str:
         """Get High Availability manager status, quorum state, and active master node.
 
@@ -23,7 +23,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/ha/status"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ha_manager_status() -> str:
         """Get detailed HA CRM and LRM daemon status and state machine details.
 
@@ -33,7 +33,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── HA Resources ──────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ha_resources() -> str:
         """List all VMs and LXC containers managed under High Availability.
 
@@ -42,7 +42,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/ha/resources"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ha_resource(
         sid: Annotated[str, Field(description="HA resource identifier formatted as 'type:vmid' (e.g., 'vm:100' or 'ct:101').")],
     ) -> str:
@@ -56,7 +56,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/ha/resources/{sid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_ha_resource(
         sid: Annotated[str, Field(description="Resource ID formatted as 'type:vmid' (e.g., 'vm:100' or 'ct:101').")],
         group: Annotated[str, Field(description="Optional HA group identifier to assign resource to.")] = "",
@@ -85,7 +85,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/cluster/ha/resources", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_ha_resource(
         sid: Annotated[str, Field(description="Target HA resource identifier ('type:vmid').")],
         group: Annotated[str, Field(description="New HA group identifier assignment.")] = "",
@@ -123,7 +123,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", f"/cluster/ha/resources/{sid}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_ha_resource(
         sid: Annotated[str, Field(description="HA resource ID ('type:vmid') to remove from HA management.")],
     ) -> str:
@@ -136,7 +136,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("delete", f"/cluster/ha/resources/{sid}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def migrate_ha_resource(
         sid: Annotated[str, Field(description="HA resource ID ('type:vmid').")],
         node: Annotated[str, Field(description="Target host node for live migration.")],
@@ -152,7 +152,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("post", f"/cluster/ha/resources/{sid}/migrate", node=node))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=False))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=False))
     def relocate_ha_resource(
         sid: Annotated[str, Field(description="HA resource ID ('type:vmid').")],
         node: Annotated[str, Field(description="Target node for resource relocation.")],
@@ -170,7 +170,7 @@ def register(mcp: FastMCP) -> None:
 
     # ── HA Groups ─────────────────────────────────────────────────────
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def list_ha_groups() -> str:
         """List configured HA node groups and their member priorities.
 
@@ -179,7 +179,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", "/cluster/ha/groups"))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
     def get_ha_group(
         group: Annotated[str, Field(description="HA group identifier.")],
     ) -> str:
@@ -192,7 +192,7 @@ def register(mcp: FastMCP) -> None:
         """
         return format_response(api_request("get", f"/cluster/ha/groups/{group}"))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def create_ha_group(
         group: Annotated[str, Field(description="Unique identifier for the new HA group.")],
         nodes: Annotated[
@@ -223,7 +223,7 @@ def register(mcp: FastMCP) -> None:
             params["comment"] = comment
         return format_response(api_request("post", "/cluster/ha/groups", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))
     def update_ha_group(
         group: Annotated[str, Field(description="HA group identifier to update.")],
         nodes: Annotated[str, Field(description="Updated node list with priorities.")] = "",
@@ -257,7 +257,7 @@ def register(mcp: FastMCP) -> None:
             params["delete"] = delete
         return format_response(api_request("put", f"/cluster/ha/groups/{group}", **params))
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True, idempotentHint=True))
+    @mcp.tool(annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True))
     def delete_ha_group(
         group: Annotated[str, Field(description="HA group identifier to delete.")],
     ) -> str:

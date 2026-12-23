@@ -3,7 +3,7 @@
 from unittest.mock import patch
 
 import pytest
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from proxmox_mcp.client import api_request
 from proxmox_mcp.tools import qemu
@@ -98,7 +98,7 @@ class TestLxcTools:
 
 class TestVmAgentExec:
     def _tool(self):
-        server = FastMCP("test")
+        server = MCPServer("test")
         qemu.register(server)
         return server._tool_manager._tools["vm_agent_exec"]
 
