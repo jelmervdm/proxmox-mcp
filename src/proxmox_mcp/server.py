@@ -183,7 +183,12 @@ def _tool_summary(tool: Any) -> str:
     return f"{tool.name}({sig}) — {desc}"
 
 
-def route_tools(query: str) -> str:
+def route_tools(
+    query: Annotated[
+        str,
+        Field(description="Natural-language description of what you want to do (e.g. 'list all VMs on a node')."),
+    ],
+) -> str:
     """Find tools relevant to your task. Call this FIRST, then use call_routed_tool to invoke them.
 
     Returns a list of matching tool names with their parameters. Pass the
@@ -231,7 +236,13 @@ def route_tools(query: str) -> str:
     return "\n".join(lines)
 
 
-async def call_routed_tool(name: str, arguments: str = "{}", ctx: Context | None = None) -> str:
+async def call_routed_tool(
+    name: Annotated[str, Field(description="Exact tool name returned by route_tools (e.g. 'list_vms').")],
+    arguments: Annotated[
+        str, Field(description="JSON object string of arguments (e.g. '{\"node\": \"proxmox1\"}').")
+    ] = "{}",
+    ctx: Context | None = None,
+) -> str:
     """Invoke a tool returned by route_tools.
 
     Args:
