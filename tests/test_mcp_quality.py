@@ -53,16 +53,11 @@ async def test_tool_schema_hygiene_and_token_budget():
 
     serialized = [t.model_dump(by_alias=True, exclude_none=True) for t in tools]
     total_bytes = sum(len(json.dumps(item)) for item in serialized)
-    assert total_bytes <= MAX_SCHEMA_BYTES, (
-        f"Serialized tools/list schema size ({total_bytes:,} bytes) exceeds budget "
-        f"({MAX_SCHEMA_BYTES:,} bytes)"
-    )
+    assert total_bytes <= MAX_SCHEMA_BYTES, f"Serialized tools/list schema size ({total_bytes:,} bytes) exceeds budget " f"({MAX_SCHEMA_BYTES:,} bytes)"
 
     for item in serialized:
         name = item["name"]
-        assert item.get("description") and len(item["description"].strip()) >= 15, (
-            f"Tool '{name}' has missing or overly short description"
-        )
+        assert item.get("description") and len(item["description"].strip()) >= 15, f"Tool '{name}' has missing or overly short description"
         schema = item.get("inputSchema", {})
         assert schema.get("type") == "object", f"Tool '{name}' inputSchema must be object"
 
@@ -71,12 +66,8 @@ async def test_tool_schema_hygiene_and_token_budget():
         assert not leaked, f"Tool '{name}' leaked internal parameters: {sorted(leaked)}"
 
         for param_name, param_info in props.items():
-            assert param_info.get("description"), (
-                f"Tool '{name}' parameter '{param_name}' is missing a description"
-            )
+            assert param_info.get("description"), f"Tool '{name}' parameter '{param_name}' is missing a description"
 
         annotations = item.get("annotations")
         assert annotations, f"Tool '{name}' is missing ToolAnnotations"
-        assert (
-            "readOnlyHint" in annotations or "destructiveHint" in annotations
-        ), f"Tool '{name}' annotations must specify readOnlyHint or destructiveHint"
+        assert "readOnlyHint" in annotations or "destructiveHint" in annotations, f"Tool '{name}' annotations must specify readOnlyHint or destructiveHint"
